@@ -1,54 +1,89 @@
 ---
 title: Message Actions
-description: Edit, rerun, quote, copy, download code, and fork messages in LibreChat conversations
+description: Copy, edit, rerun, fork, quote and rate messages, and copy or download code blocks.
 icon: MessageSquareText
 ---
 
-# Message Actions
+Every message in a chat has a row of small buttons under it. On a desktop they appear when you hover over the message or move keyboard focus to it. Buttons that make no sense while a reply is still streaming stay hidden until it finishes.
 
-Message actions appear below a conversation turn when they are available. User turns use right-aligned bubbles, while assistant turns keep a full-width response layout. Actions that cannot apply to a response while it is still streaming are hidden until the response settles. On pointer devices, message metadata and controls reveal on hover or keyboard focus rather than requiring a click.
+<ThemeImage
+  light="/images/features/message_actions/action-row-light.png"
+  dark="/images/features/message_actions/action-row-dark.png"
+  alt="An assistant reply with its action row visible: Read aloud, Copy to clipboard, Edit, Fork, Love this, Needs improvement and Regenerate"
+/>
 
-## Edit and Rerun
+## What each button does
 
-Choose **Edit** to change a user message or an editable assistant response. The editor offers two ways to apply the change:
+| Button | What it does |
+|---|---|
+| **Read aloud** | Reads the message out loud with text to speech, when it is enabled. |
+| **Copy to clipboard** | Copies the message text. |
+| **Edit** | Opens the message in an editor. See [Edit and rerun](#edit-and-rerun). |
+| **Regenerate** | Asks the model for a new reply to the same message. The old reply stays available as an earlier version. |
+| **Continue** | Shown on the latest reply when it stopped before finishing, for example at the output token limit. Picks up where it left off. |
+| **More options (`...`)** | Opens the message menu with **Fork**, **Love this** / **Needs improvement**, **Turn usage** (on replies when usage is available), and **Delete message**. See [Message menu](#message-menu). |
 
-- **Save** updates the existing message without generating another response.
-- **Update & rerun** creates a new sibling response from the edited message.
+Which buttons appear depends on the endpoint and the message. User messages, for example, have no rating, **Turn usage**, or **Regenerate** controls. When [Conversation Playground](/docs/features/playground) is active, every message's action row stays visible at all times and shows only **Copy**, **Edit**, and **Delete message** (hiding the `...` menu, **Read aloud**, **Regenerate**, and **Continue**).
 
-Structured assistant responses use one editor for all editable text and reasoning parts. Tool calls, errors, artifacts, and text attached to tool calls remain visible but read-only. Empty edited parts cannot be saved.
+## Message menu
 
-If more than one assistant part changes, save the edits without rerunning; one rerun can carry one edited assistant part. Multi-part saves are applied in order, and any parts saved before an error remain reflected in the conversation.
+Select **More options** (`...`) in a message's action row to access actions that do not sit directly on the row:
 
-Rerunning an edited user message preserves its files, selected manual Skills, and quoted context. Rerunning an edited assistant response replays the parent user turn with its selected manual Skills and quotes.
+- **Fork:** Opens a side panel with fork options to start a new conversation from this message. See [Forking Chats](/docs/features/fork).
+- **Love this** / **Needs improvement:** Opens a side panel to pick a rating reason (and add a comment when choosing **Other issue**). After you pick a rating, the menu stays open on the rated item.
+- **Turn usage:** Opens a side panel with token and cost details for the reply, when usage is available.
+- **Delete message:** A plain destructive menu row that opens the delete confirmation dialog. See [Delete a message](#delete-a-message).
 
-While editing, use `Ctrl`/`Cmd` + `S` to save, `Ctrl`/`Cmd` + `Enter` to update and rerun, or `Escape` to cancel.
+On desktop screens, **Fork**, **Love this**, **Needs improvement**, and **Turn usage** open beside the menu: press <kbd>ArrowRight</kbd> to open a panel, <kbd>ArrowLeft</kbd> to close it, and <kbd>Escape</kbd> to close the menu and return focus to the `...` button. On screens narrower than 768 px, panels open directly below their row and respond to <kbd>Enter</kbd> or <kbd>Space</kbd>.
 
-## Copy and Fork
+## Edit and rerun
 
-**Copy** writes the message text to the clipboard and converts supported citations into readable references. For structured assistant responses, LibreChat joins only the user-visible text parts in order; reasoning, tool calls, errors, artifacts, and text attached to tool calls are omitted. The action is unavailable for a response that is still streaming or has no copyable text, so it does not replace clipboard contents with a partial or empty value.
+Choose **Edit** on your own message or on a reply. The editor has three buttons:
 
-Enable **Copy messages as rich text** in Settings to place both plain Markdown and rendered HTML on the clipboard. Apps such as Teams, Outlook, and Word can then preserve headings, lists, tables, and code formatting when you paste.
+- **Save** keeps your change without generating anything new.
+- **Update & rerun** sends your edited message again and gets a new reply. The button reads **Rerun** when you have not changed anything, and when you are editing a reply, where it replays the user message that came before it.
+- **Cancel** closes the editor.
 
-Use **Fork** to branch a conversation from a selected message. See [Forking Conversations](/docs/features/fork) for details. Endpoint and message state determine whether edit, rerun, continue, feedback, read-aloud, and fork actions are available.
+While editing, <kbd>Ctrl</kbd>+<kbd>S</kbd> (<kbd>Cmd</kbd>+<kbd>S</kbd>) saves, <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>Cmd</kbd>+<kbd>Enter</kbd>) reruns, and <kbd>Escape</kbd> cancels.
 
-## Quote Excerpts
+A rerun keeps the files, quoted excerpts and skills that were attached to the original message, so you do not have to add them again. A message that only has files and no text can be edited and rerun too.
 
-Select text in a message and choose **Add to chat** to stage it as quoted context. You can attach up to 10 excerpts to one message, with up to 1,500 characters per excerpt. LibreChat sends the excerpts as Markdown blockquotes alongside the message text and any files.
+Replies from agents can contain more than text. The editor only lets you change the text and reasoning parts; tool calls, errors and artifacts are shown but read-only. A rerun applies one edited part at a time, so if you change several parts, use **Save**.
 
-During an active Agent run, quoted excerpts follow **Steer**, **Queue**, and **Interrupt & steer** messages and remain associated with the pending action across reconnects. On a current server, an ordinary queued follow-up also keeps its quoted excerpts through app restarts and replica handoffs. If an older replica cannot accept the quoted context during a rolling deployment, LibreChat returns it to the composer instead of silently dropping it. Manually selected Skills remain staged for the next full turn rather than being added to a mid-run steer. See [Steering and Queued Messages](/docs/features/agents#steering-and-queued-messages).
+## Copy
 
-## Code Block Actions
+**Copy to clipboard** copies the visible text of the message. For agent replies, reasoning, tool calls and errors are left out. Citations are turned into readable references.
 
-Code blocks provide actions to copy their contents, run supported code through [Code Interpreter](/docs/features/code_interpreter), or download the block as a local file. Download names use the fenced language when possible, such as `code.py` or `code.tsx`; an unknown safe language hint becomes its extension, and an absent or invalid hint falls back to `code.txt`. Error blocks do not show the download action.
+If you paste into apps like Teams, Outlook or Word, turn on **Copy messages as rich text** in **Settings > Chat**. Copying then also puts a formatted version on the clipboard, so headings, lists, tables and code keep their styling.
 
-## Long Pasted Text
+## Delete a message
 
-When the browser-local **Paste long text as a file** setting is enabled and [Upload as Text context uploads](/docs/features/upload_as_text#paste-long-text-as-a-file) are available, clipboard pastes longer than 2,500 characters become a `pasted-text.txt` attachment instead of filling the composer. Otherwise, the paste remains inline. Select the attachment before sending to edit the text in a larger dialog or choose **Move back into message** to return it to the composer.
+The **More options** (`...`) menu in a message's action row includes a plain destructive **Delete message** row, next to **Fork**, ratings, and turn usage when those apply. While [Conversation Playground](/docs/features/playground) is active, **Delete message** sits directly in the message action row instead. It deletes only that message. LibreChat asks you to confirm ("Delete this message? Later messages will stay in the conversation."), and cancelling returns focus to the trigger button.
 
-LibreChat preserves pasted-text drafts and message provenance across normal draft restoration. Edits keep the original attachment until the replacement is ready, and starting an explicit **New Chat** clears the pasted text with the rest of the draft.
+Messages after the deleted one stay in the conversation:
 
-## Attachment-Only Turns
+- The deleted message's replies, including regenerated ones, move up to its parent. Deleting the first message of a conversation makes its replies the new first messages.
+- Shared links that point at the deleted message expire. Other shared links keep the surviving messages and files they already showed.
+- Files you attached stay in your File library, and usage that was already billed is not changed.
 
-You can send one or more attached files without typing placeholder text. Attachment-only turns remain valid when editing and rerunning a message, and LibreChat uses attachment filenames when it needs title context.
+**Delete message** is disabled in the menu (with the reason exposed in its accessible description, and omitted from the playground row) in these cases:
 
-An empty draft with no files is still rejected. Files also do not stand in for text while answering an Agent's paused **Ask User** form, because that response path accepts answer values rather than message attachments.
+- The conversation uses the Assistants endpoint. Individual messages cannot be deleted there.
+- A saved summary (from [summarization](/docs/configuration/librechat_yaml/object_structure/config#summarization)) already includes the message. Messages after the summary can still be deleted.
+- The conversation is a read-only agent thread, such as a subagent's thread.
+
+The action is not offered while a response is streaming or a previous send is still pending, and a second deletion has to wait for the first to finish. If the request fails, LibreChat restores the message and shows an error.
+
+## Quote excerpts
+
+Select some text in any message and choose **Add to chat**. The excerpt is staged above the composer and sent with your next message as a quote, so the model knows exactly which part you mean. You can attach up to 10 excerpts to one message, and each is cut off at 1,500 characters.
+
+Quotes also work with [steering and queued messages](/docs/features/agents#steering-and-queued-messages): an excerpt stays attached to the message you queue or steer with.
+
+## Code blocks
+
+Code blocks in a reply have their own buttons in the header:
+
+- **Copy code** copies the block.
+- **Download code** saves it as a file named after the block's language, such as `code.py` or `code.toml`. Blocks with no language, or one that does not look like a file extension, download as `code.txt`. Error blocks have no download button.
+- **Run Code** runs the block with the [Code Interpreter](/docs/features/code_interpreter), when it is available for that language.

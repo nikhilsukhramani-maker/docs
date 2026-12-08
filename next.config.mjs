@@ -49,6 +49,11 @@ const nonPermanentRedirects = [
   ['/docs/configuration/azure', '/docs/configuration/librechat_yaml/ai_endpoints/azure'],
   ['/docs/user_guides/artifacts', '/docs/features/artifacts'],
   ['/docs/user_guides/fork', '/docs/features/fork'],
+  ['/docs/configuration/channel_gateway', '/docs/features/agent_channels/deployment'],
+  [
+    '/docs/configuration/channel_gateway_reference',
+    '/docs/features/agent_channels/deployment/reference',
+  ],
   ['/docs/user_guides/authentication', '/docs/features/authentication'],
   ['/docs/user_guides/mod_system', '/docs/features/mod_system'],
   ['/docs/user_guides/search', '/docs/features/search'],
@@ -170,6 +175,8 @@ const markdownNegotiatedVaryHeaders = MARKDOWN_NEGOTIATED_PATHS.map((source) => 
   headers: [{ key: 'Vary', value: 'Accept' }],
 }))
 
+const LLMS_PATHS = ['/llms.txt', '/llms-full.txt', '/llms.mdx/:path*']
+
 // The narrower live-data rules come last so their Cache-Control overrides the
 // shared value on the paths they match.
 const cdnCacheHeaders = [
@@ -181,6 +188,12 @@ const cdnCacheHeaders = [
     '/(zh|es|fr|de|ja|pt-BR|it|nl|pl|vi|ko|id|tr)/docs/:path*',
     '/(blog|changelog|authors|privacy|tos|cookie)(.*)',
   ].flatMap((source) => cdnRulesFor(source, SHARED_CDN_CACHE)),
+  // Dedicated Markdown routes always serve one representation regardless of
+  // Accept or RSC headers, so they can be edge-cached unconditionally.
+  ...LLMS_PATHS.map((source) => ({
+    source,
+    headers: [{ key: 'Cache-Control', value: SHARED_CDN_CACHE }],
+  })),
   ...LIVE_DATA_PATHS.flatMap((source) => cdnRulesFor(source, LIVE_DATA_CDN_CACHE)),
 ]
 
@@ -201,6 +214,9 @@ const config = {
       './public/librechat.png',
     ],
     '/mcp': ['./content/docs/**/*.mdx'],
+    // ComponentPreview reads each example's source to show it under the live preview.
+    '/docs/[[...slug]]': ['./component-previews/src/examples/**/*.tsx'],
+    '/[lang]/docs/[[...slug]]': ['./component-previews/src/examples/**/*.tsx'],
   },
   typescript: {
     ignoreBuildErrors: false,
@@ -208,6 +224,8 @@ const config = {
   // Tree-shake large barrel-file packages so only the icons/animations actually
   // used are bundled, instead of the entire module.
   experimental: {
+    // Keep static page generation within the preview deployment's memory limit.
+    cpus: 3,
     optimizePackageImports: ['lucide-react', 'framer-motion'],
   },
   turbopack: {},
@@ -336,6 +354,23 @@ const config = {
         ],
       },
       ...markdownNegotiatedVaryHeaders,
+      // The component previews are embedded in the docs' own pages, so they may be framed by
+      // this origin and no other. Later rules override earlier ones for the same header.
+      {
+        source: '/component-previews/:path*',
+        headers: [
+          {
+            key: 'x-frame-options',
+            value: 'SAMEORIGIN',
+          },
+          {
+            key: 'Content-Security-Policy',
+            value: cspHeader
+              .replace("frame-ancestors 'none'", "frame-ancestors 'self'")
+              .replaceAll('\n', ''),
+          },
+        ],
+      },
       ...cdnCacheHeaders,
     ]
   },
